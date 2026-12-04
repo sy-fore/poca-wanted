@@ -892,7 +892,48 @@ titleLines.forEach((line, i) => {
   } else {for(let i=0;i<chosen.length;i++) await drawCard(chosen[i],i,'wanted');}
  /* const fy=cv.height-pad+4;ctx.strokeStyle='#252525';ctx.beginPath();ctx.moveTo(pad,fy-20);ctx.lineTo(W-pad,fy-20);ctx.stroke();ctx.globalAlpha=.7;ctx.font='800 13px Arial,sans-serif';ctx.fillText('POCA WANTED LIST',pad,fy);ctx.textAlign='right';ctx.fillText(new Date().toLocaleDateString('ko-KR'),W-pad,fy);ctx.textAlign='left';ctx.globalAlpha=1;*/
   const blob=await new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(new Error('PNG 변환에 실패했습니다. 브라우저에서 다시 시도해 주세요.')),'image/png'));
-  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=isTrade?'poca-trade-board.png':'poca-wanted-list.png';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('PNG 이미지 저장을 시작했어요.');
+  const fileName = isTrade
+  ? 'poca-trade-board.png'
+  : 'poca-wanted-list.png';
+
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+const file = new File([blob], fileName, {
+  type: 'image/png'
+});
+
+// 모바일: 이미지 공유 및 저장 메뉴 열기
+if (
+  isMobile &&
+  navigator.share &&
+  navigator.canShare &&
+  navigator.canShare({ files: [file] })
+) {
+  try {
+    await navigator.share({
+      files: [file],
+      title: '포카 리스트 이미지'
+    });
+  } catch (err) {
+    if (err.name !== 'AbortError') throw err;
+  }
+} else {
+  // PC: 기존 다운로드 방식 유지
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+
+  a.href = url;
+  a.download = fileName;
+  a.style.display = 'none';
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+toast('이미지 저장 준비가 완료됐어요.');
  } catch(err){console.error(err);toast('저장 실패: 페이지를 새로고침한 뒤 다시 시도해 주세요.');}
  finally {button.disabled=false;button.textContent='이미지 저장';}
 }
